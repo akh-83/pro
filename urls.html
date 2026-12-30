@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>GOO.SU // Neon Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #050811;
+      --panel: #0b1222;
+      --panel-2: #0f1930;
+      --neon: #00e5ff;
+      --neon-soft: rgba(0, 229, 255, 0.22);
+      --neon-glow: 0 0 14px rgba(0, 229, 255, 0.55), 0 0 32px rgba(0, 153, 255, 0.25);
+      --text: #e6f7ff;
+      --muted: #7b96b2;
+      --border: rgba(0, 229, 255, 0.24);
+      --ok: #10f5a8;
+      --warn: #ffbe3b;
+      --err: #ff4d6d;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: Inter, system-ui, -apple-system, sans-serif; }
+
+    body {
+      background:
+        radial-gradient(circle at 50% -10%, rgba(0, 229, 255, 0.16), transparent 55%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .header {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px 18px;
+      box-shadow: var(--neon-glow);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--neon);
+      text-shadow: 0 0 12px rgba(0, 229, 255, 0.7);
+    }
+
+    .badge {
+      font-size: 11px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(0, 229, 255, 0.1);
+      border: 1px solid var(--border);
+      color: var(--neon);
+      white-space: nowrap;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+    }
+
+    .card-title {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+    }
+
+    input[type="url"] {
+      flex: 1;
+      background: var(--panel-2);
+      border: 1px solid rgba(0, 229, 255, 0.28);
+      border-radius: 12px;
+      padding: 12px 14px;
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+
+    input[type="url"]:focus {
+      border-color: var(--neon);
+      box-shadow: 0 0 0 3px var(--neon-soft);
+    }
+
+    button {
+      background: linear-gradient(135deg, #00e5ff, #0077ff);
+      color: #03101d;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      box-shadow: 0 0 16px rgba(0, 229, 255, 0.35);
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    button:active { transform: scale(0.97); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-ghost {
+      background: var(--panel-2);
+      color: var(--neon);
+      border: 1px solid var(--border);
+      box-shadow: none;
+      padding: 8px 12px;
+      font-size: 12px;
+    }
+
+    .result {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(0, 229, 255, 0.07);
+      border: 1px solid var(--neon);
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .result a {
+      color: var(--neon);
+      font-weight: 700;
+      text-decoration: none;
+      word-break: break-all;
+      font-size: 14px;
+    }
+
+    .msg {
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--err);
+      display: none;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 150px 1fr;
+      gap: 14px;
+      align-items: center;
+    }
+
+    @media (max-width: 460px) {
+      .stats-grid { grid-template-columns: 1fr; justify-items: center; }
+    }
+
+    .kpi-list {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .kpi {
+      background: var(--panel-2);
+      border: 1px solid rgba(0, 229, 255, 0.16);
+      border-radius: 12px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .kpi .num { font-size: 18px; font-weight: 800; color: var(--neon); }
+    .kpi .lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .timer-box {
+      margin-top: 10px;
+      background: var(--panel-2);
+      border: 1px solid rgba(0, 229, 255, 0.18);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+    }
+
+    .timer-val { color: var(--ok); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+    .chart-wrap { width: 100%; overflow: hidden; }
+    svg { width: 100%; height: auto; display: block; }
+
+    .history { display: flex; flex-direction: column; gap: 8px; max-height: 240px; overflow-y: auto; }
+    .item {
+      background: var(--panel-2);
+      border: 1px solid rgba(0, 229, 255, 0.14);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .item-meta { min-width: 0; }
+    .item-short { color: var(--neon); font-weight: 700; font-size: 13px; text-decoration: none; display: block; }
+    .item-orig { color: var(--muted); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 280px; }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <div class="brand">GOO.SU // NEON</div>
+      <div class="badge" id="storageBadge">CloudStorage</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>Сокращение ссылки</span>
+        <span id="apiStatus" style="color: var(--neon);">API Ready</span>
+      </div>
+      <div class="row">
+        <input id="urlInput" type="url" placeholder="https://example.com/long-url" />
+        <button id="shortenBtn" onclick="handleShorten()">Сократить</button>
+      </div>
+
+      <div class="toggle-row">
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+          <input id="demoMode" type="checkbox" />
+          Fallback-режим (если goo.su блокирует CORS)
+        </label>
+        <button class="btn-ghost" onclick="resetCycleManual()">Сброс цикла</button>
+      </div>
+
+      <div class="msg" id="errorMsg"></div>
+
+      <div class="result" id="resultBox">
+        <a id="shortLink" href="#" target="_blank" rel="noopener noreferrer"></a>
+        <button class="btn-ghost" id="copyBtn" onclick="copyShort()">Копировать</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>Лимит месяца (150)</span>
+        <span id="pctLabel">0%</span>
+      </div>
+
+      <div class="stats-grid">
+        <svg id="donutChart" viewBox="0 0 140 140" width="140" height="140" aria-label="График лимита">
+          <circle cx="70" cy="70" r="54" fill="none" stroke="rgba(0,229,255,0.14)" stroke-width="12" />
+          <circle id="donutArc" cx="70" cy="70" r="54" fill="none" stroke="#00e5ff" stroke-width="12"
+            stroke-linecap="round" transform="rotate(-90 70 70)"
+            stroke-dasharray="339.292" stroke-dashoffset="339.292"
+            style="filter: drop-shadow(0 0 8px rgba(0,229,255,0.8)); transition: stroke-dashoffset .35s ease;" />
+          <text id="donutCenter" x="70" y="66" text-anchor="middle" fill="#e6f7ff" font-size="22" font-weight="800">150</text>
+          <text x="70" y="86" text-anchor="middle" fill="#7b96b2" font-size="11">осталось</text>
+        </svg>
+
+        <div style="width:100%;">
+          <div class="kpi-list">
+            <div class="kpi">
+              <div class="num" id="usedNum">0</div>
+              <div class="lbl">Сделано</div>
+            </div>
+            <div class="kpi">
+              <div class="num" id="leftNum">150</div>
+              <div class="lbl">Осталось</div>
+            </div>
+            <div class="kpi">
+              <div class="num">150</div>
+              <div class="lbl">Лимит</div>
+            </div>
+          </div>
+
+          <div class="timer-box">
+            <span>До обновления лимита:</span>
+            <span class="timer-val" id="countdown">--д --:--:--</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>График активности за 7 дней</span>
+        <span id="cycleDateLabel"></span>
+      </div>
+      <div class="chart-wrap">
+        <svg id="barChart" viewBox="0 0 460 150" aria-label="График ссылок по дням"></svg>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>История (Telegram Cloud)</span>
+        <span id="historyCount">0</span>
+      </div>
+      <div class="history" id="historyList"></div>
+    </div>
+  </div>
+
+  <script>
+    const API_KEY = 'mq4wjQt1rqy6tRFRkDNZMqsI1NJISYnNEIOAtbyYAbbUEmT3VquaraPUie3l';
+    const API_ENDPOINT = 'https://goo.su/api/links/create'; // проверьте точный путь в goo.su/api
+    const MONTHLY_LIMIT = 150;
+    const STORAGE_KEY = 'goosu_neon_state_v1';
+
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    const cloud = tg && tg.CloudStorage && tg.isVersionAtLeast && tg.isVersionAtLeast('6.9');
+    document.getElementById('storageBadge').textContent = cloud ? 'TG CloudStorage' : 'Local Fallback';
+
+    let state = {
+      cycleStartMs: Date.now(),
+      used: 0,
+      daily: {}, // 'YYYY-MM-DD': count
+      links: []  // { shortUrl, origUrl, createdAt }
+    };
+
+    function dayKey(ts = Date.now()) {
+      return new Date(ts).toISOString().slice(0, 10);
+    }
+
+    function getCycleEndMs(startMs) {
+      const d = new Date(startMs);
+      d.setMonth(d.getMonth() + 1);
+      return d.getTime();
+    }
+
+    function loadState() {
+      return new Promise((resolve) => {
+        if (cloud) {
+          tg.CloudStorage.getItem(STORAGE_KEY, (err, raw) => {
+            if (!err && raw) {
+              try { state = { ...state, ...JSON.parse(raw) }; } catch (_) {}
+            }
+            resolve();
+          });
+        } else {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (raw) state = { ...state, ...JSON.parse(raw) };
+          } catch (_) {}
+          resolve();
+        }
+      });
+    }
+
+    function saveState() {
+      const raw = JSON.stringify(state);
+      if (cloud) {
+        tg.CloudStorage.setItem(STORAGE_KEY, raw, () => {});
+      } else {
+        localStorage.setItem(STORAGE_KEY, raw);
+      }
+    }
+
+    function checkCycleReset() {
+      const endMs = getCycleEndMs(state.cycleStartMs);
+      if (Date.now() >= endMs) {
+        state.cycleStartMs = Date.now();
+        state.used = 0;
+        saveState();
+      }
+    }
+
+    function resetCycleManual() {
+      state.cycleStartMs = Date.now();
+      state.used = 0;
+      saveState();
+      renderAll();
+    }
+
+    function showError(text) {
+      const el = document.getElementById('errorMsg');
+      el.textContent = text;
+      el.style.display = text ? 'block' : 'none';
+    }
+
+    async function handleShorten() {
+      showError('');
+      checkCycleReset();
+
+      if (state.used >= MONTHLY_LIMIT) {
+        showError('Месячный лимит 150 ссылок исчерпан. Дождитесь обновления.');
+        return;
+      }
+
+      const input = document.getElementById('urlInput');
+      let origUrl = input.value.trim();
+      if (!origUrl) return showError('Введите ссылку.');
+      if (!/^https?:\/\//i.test(origUrl)) origUrl = 'https://' + origUrl;
+
+      const btn = document.getElementById('shortenBtn');
+      btn.disabled = true;
+      btn.textContent = '...';
+
+      let shortUrl = '';
+      const demo = document.getElementById('demoMode').checked;
+
+      try {
+        if (!demo) {
+          const res = await fetch(API_ENDPOINT, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${API_KEY}`,
+              'X-Api-Key': API_KEY
+            },
+            body: JSON.stringify({ url: origUrl, is_public: false })
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          shortUrl = data.short_url || data.shorturl || data.url || (data.data && data.data.short_url) || '';
+          if (!shortUrl) throw new Error('Неожиданный ответ API');
+        } else {
+          const code = Math.random().toString(36).slice(2, 8);
+          shortUrl = `https://goo.su/${code}`;
+        }
+
+        state.used += 1;
+        const dk = dayKey();
+        state.daily[dk] = (state.daily[dk] || 0) + 1;
+        state.links.unshift({ shortUrl, origUrl, createdAt: Date.now() });
+        state.links = state.links.slice(0, 50);
+        saveState();
+
+        const box = document.getElementById('resultBox');
+        const linkEl = document.getElementById('shortLink');
+        linkEl.href = shortUrl;
+        linkEl.textContent = shortUrl;
+        box.style.display = 'flex';
+        document.getElementById('copyBtn').textContent = 'Копировать';
+
+        renderAll();
+      } catch (e) {
+        showError(`Ошибка запроса к goo.su (${e.message}). Включите fallback-режим или проверьте эндпоинт/CORS.`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Сократить';
+      }
+    }
+
+    function copyShort() {
+      const txt = document.getElementById('shortLink').textContent;
+      navigator.clipboard?.writeText(txt);
+      const btn = document.getElementById('copyBtn');
+      btn.textContent = 'Скопировано';
+      setTimeout(() => (btn.textContent = 'Копировать'), 1600);
+    }
+
+    function renderDonut() {
+      const used = Math.min(state.used, MONTHLY_LIMIT);
+      const left = Math.max(MONTHLY_LIMIT - used, 0);
+      const pct = Math.round((used / MONTHLY_LIMIT) * 100);
+      const circ = 2 * Math.PI * 54;
+      const offset = circ - (used / MONTHLY_LIMIT) * circ;
+
+      document.getElementById('usedNum').textContent = used;
+      document.getElementById('leftNum').textContent = left;
+      document.getElementById('pctLabel').textContent = `${pct}%`;
+      document.getElementById('donutCenter').textContent = left;
+      document.getElementById('donutArc').style.strokeDashoffset = offset;
+    }
+
+    function renderBarChart() {
+      const svg = document.getElementById('barChart');
+      const days = [];
+      for (let i = 6; i >= 0; i--) {
+        const ts = Date.now() - i * 86400000;
+        const key = dayKey(ts);
+        days.push({ key, label: key.slice(5), val: state.daily[key] || 0 });
+      }
+      const maxVal = Math.max(5, ...days.map(d => d.val));
+      const barW = 42;
+      const gap = 20;
+      const startX = 24;
+      const baseY = 122;
+      const maxH = 92;
+
+      let html = `<line x1="16" y1="${baseY}" x2="448" y2="${baseY}" stroke="rgba(0,229,255,0.22)" />`;
+      days.forEach((d, idx) => {
+        const h = Math.round((d.val / maxVal) * maxH);
+        const x = startX + idx * (barW + gap);
+        const y = baseY - h;
+        html += `
+          <rect x="${x}" y="${y}" width="${barW}" height="${h}" rx="6" fill="#00e5ff" opacity="0.88" />
+          <text x="${x + barW / 2}" y="${Math.max(16, y - 6)}" text-anchor="middle" fill="#e6f7ff" font-size="11" font-weight="700">${d.val}</text>
+          <text x="${x + barW / 2}" y="140" text-anchor="middle" fill="#7b96b2" font-size="11">${d.label}</text>
+        `;
+      });
+      svg.innerHTML = html;
+      document.getElementById('cycleDateLabel').textContent =
+        `Сброс: ${new Date(getCycleEndMs(state.cycleStartMs)).toLocaleDateString('ru-RU')}`;
+    }
+
+    function renderHistory() {
+      const list = document.getElementById('historyList');
+      document.getElementById('historyCount').textContent = state.links.length;
+      if (!state.links.length) {
+        list.innerHTML = `<div style="color:var(--muted);font-size:13px;">Пока нет сохранённых ссылок.</div>`;
+        return;
+      }
+      list.innerHTML = state.links.map(item => `
+        <div class="item">
+          <div class="item-meta">
+            <a class="item-short" href="${item.shortUrl}" target="_blank" rel="noopener noreferrer">${item.shortUrl}</a>
+            <div class="item-orig">${item.origUrl}</div>
+          </div>
+          <button class="btn-ghost" onclick="navigator.clipboard?.writeText('${item.shortUrl}')">Copy</button>
+        </div>
+      `).join('');
+    }
+
+    function updateCountdown() {
+      checkCycleReset();
+      const diff = Math.max(getCycleEndMs(state.cycleStartMs) - Date.now(), 0);
+      const d = Math.floor(diff / 86400000);
+      const h = Math.floor((diff % 86400000) / 3600000);
+      const m = Math.floor((diff % 3600000) / 60000);
+      const s = Math.floor((diff % 60000) / 1000);
+      const pad = n => String(n).padStart(2, '0');
+      document.getElementById('countdown').textContent = `${d}д ${pad(h)}:${pad(m)}:${pad(s)}`;
+    }
+
+    function renderAll() {
+      renderDonut();
+      renderBarChart();
+      renderHistory();
+      updateCountdown();
+    }
+
+    (async function init() {
+      await loadState();
+      checkCycleReset();
+      renderAll();
+      setInterval(updateCountdown, 1000);
+    })();
+  </script>
+</body>
+</html>
